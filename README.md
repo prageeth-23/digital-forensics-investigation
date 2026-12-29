@@ -5,7 +5,7 @@
 ## Overview & Problem
 Examine a camera memory-card forensic image (`.E01`) to locate deleted JPEG entries, attempt file-system recovery and signature-based carving, verify file integrity with SHA-256 hashes, and document recovery limitations without over-claiming attribution.
 
-- **Role:** Team Member / Forensic Analyst (Group Forensic Examination)
+- **Role:** Sole Technical Investigator & Report Author *(independently executed the full forensic examination, SHA-256 verification, carving comparison, and final report for a university group submission)*
 - **Tools Used:** Autopsy `4.23.1`, Exterro FTK Imager `8.3.1.6`, PhotoRec `7.3-WIP`, Windows PowerShell `5.1` (`Get-FileHash`)
 
 ## Evidence Integrity & File-System Parameters
