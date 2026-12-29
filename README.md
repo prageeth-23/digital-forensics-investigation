@@ -1,2 +1,53 @@
-# digital-forensics-investigation
-Sanitized digital forensics investigation report covering deleted JPEG recovery and SHA-256 verification
+# Digital Forensics Disk Image Investigation (`nps-2009-canon2-gen2.E01`)
+
+> **Disclaimer:** For educational and testing purposes only. This analysis was performed on an authorized academic training image. Personal identifiers, student/staff details, local file paths, and raw evidence files have been removed.
+
+## Overview & Problem
+Examine a camera memory-card forensic image (`.E01`) to locate deleted JPEG entries, attempt file-system recovery and signature-based carving, verify file integrity with SHA-256 hashes, and document recovery limitations without over-claiming attribution.
+
+- **Role:** Team Member / Forensic Analyst (Group Forensic Examination)
+- **Tools Used:** Autopsy `4.23.1`, Exterro FTK Imager `8.3.1.6`, PhotoRec `7.3-WIP`, Windows PowerShell `5.1` (`Get-FileHash`)
+
+## Evidence Integrity & File-System Parameters
+- **Evidence File:** `nps-2009-canon2-gen2.E01` (container file length: `30,497,697` bytes; Autopsy data-source size: `31,129,600` bytes / `60,800` sectors at `512` bytes/sector)
+- **E01 SHA-256 (Working Copy = Original):** `C08F7F05086371E0533BFB716F91ECB16C3B35F7ECBB0ACAB029A2C3FA1A8C97`
+- **FTK Imager Verification:** Computed MD5 matched stored MD5 (`008ad73c521161a38f4ec8609c6550d0`), SHA-1 `0e3cdef3b1a7d3762f9704bfd4349033fe808eda`, no bad blocks
+- **File-System Label Difference:** Autopsy displayed `vol2` as `DOS FAT16 (0x04)`, while FTK Imager identified `CANON_DC [FAT12]` from the VBR
+- **Derived Cluster Size (VBR BPB):** `512 bytes/sector × 32 sectors/cluster = 16,384 bytes/cluster` (`16 KiB`)
+- **Directory Examined:** `DCIM/100CANON` (deleted FAT short entries show `0xE5` placeholder `_`)
+
+## Methodology (How to Reproduce)
+1. Verify the `.E01` working copy against the original copy with PowerShell `Get-FileHash -Algorithm SHA256` and confirm stored image hash and bad-block check in FTK Imager.
+2. Add the `.E01` image to Autopsy as a disk-image data source (non-destructive examination), inspect `DCIM/100CANON` and `Deleted Files`, export deleted JPEG entries to a separate output folder, and inspect `istat` sector runs.
+3. Run Autopsy's PhotoRec Carver ingest module and a separate standalone PhotoRec `7.3-WIP` run (`JPG` signature only, `Free`/unallocated space on `CANON_DC`).
+4. Hash all exported and carved outputs using SHA-256 and check visual rendering in Windows Photos.
+
+## Key Findings & SHA-256 Verification
+| ID | File / Output | Source / Method | Logical Size | Export / Carved Size | Allocation Extent (`istat`) | Outcome | SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| E-01 | `_MG_0025.JPG` | Autopsy File-System Export | 791,333 B | 16,384 B | Start `39,437`, `32` sectors (16,384 B) | Partial; did not render in Windows Photos | `7624F7917323C073C3E93DA6BD0EA1270696E3F89EEE35D220FDE5957D5A69DC` |
+| E-02 | `_MG_0030.JPG` | Autopsy File-System Export | 867,833 B | 16,384 B | Start `47,469`, `32` sectors (16,384 B) | Partial; did not render in Windows Photos | `FD17E77CA8C7DCF45467C725F961BD541013F3123E303E292CAF2C3BBDDDB99E` |
+| E-03 | `_MG_0035.JPG` | Autopsy File-System Export | 820,105 B | 820,105 B | Start `55,629`, `1,602` sectors (820,224 B) | Complete; matched carved outputs | `0E604139F0D5C7369656904CB5C4AC4E9CD02EA9FE71C4487E32F8E3D613D035` |
+| E-04 | `f0000576.jpg` | Autopsy PhotoRec Carver | 820,105 B | 820,105 B | Generic carved path (no path/timestamps) | 1 file carved / 0 errors; duplicate of E-03 | `0E604139F0D5C7369656904CB5C4AC4E9CD02EA9FE71C4487E32F8E3D613D035` |
+| E-05 | `f0055629.jpg` | Standalone PhotoRec `7.3-WIP` | 820,105 B | 820,105 B | `CANON_DC` Free/unallocated (JPG-only scan) | Complete (`1600×1200`); duplicate of E-03 & E-04 | `0E604139F0D5C7369656904CB5C4AC4E9CD02EA9FE71C4487E32F8E3D613D035` |
+
+*Note:* Standalone PhotoRec also saved a resized thumbnail `t0055629.jpg` (`160×120`, SHA-256: `1329EFBC7137F5D55EDF146D1018BC16E5812ADFA34B0B5BFB037EC7EEE4B258`).
+
+## Recorded Timestamps (Autopsy Display)
+- `_MG_0025.JPG` — Modified/Created: `2008-12-23 14:14:40 IST` | Accessed: `2008-12-23 00:00:00 IST` | Changed: `0000-00-00 00:00:00` (unset)
+- `_MG_0030.JPG` — Modified/Created: `2008-12-23 14:15:02 IST` | Accessed: `2008-12-23 00:00:00 IST` | Changed: `0000-00-00 00:00:00` (unset)
+- `_MG_0035.JPG` — Modified/Created: `2008-12-23 14:15:28 IST` | Accessed: `2008-12-23 00:00:00 IST` | Changed: `0000-00-00 00:00:00` (unset)
+- `f0000576.jpg` — All timestamps displayed as `0000-00-00 00:00:00`
+
+## Method Comparison
+| Method | Metadata & Naming Retained | Result Summary |
+| --- | --- | --- |
+| Autopsy File-System Recovery | Original displayed filenames, path, timestamps, flags, hashes | 3 deleted entries listed/exported (2 partial at 16 KiB, 1 complete) |
+| Autopsy PhotoRec Carver | Generic name (`f0000576.jpg`), no path/timestamps | Reported 1 carved file, 0 errors (3 repeated rows in `$CarvedFiles` counted as 1 unique file) |
+| Standalone PhotoRec `7.3-WIP` | Sector-derived name (`f0055629.jpg`), no original path/timestamps | 1 full image (`1600×1200`) + thumbnail (`160×120`), SHA-256 matched `_MG_0035.JPG` |
+
+## Limitations & Key Takeaways
+- **No Over-Claiming:** The examination does not establish who deleted the files, why they were deleted, or the exact moment of deletion.
+- **Incomplete Sector Runs:** Only the first `32` sectors (`16,384` bytes = 1 cluster) were captured for `_MG_0025.JPG` and `_MG_0030.JPG`, so fragmentation or overwrite causes remain undetermined.
+- **Duplicate Row Handling:** Repeated `f0000576.jpg` entries in `$CarvedFiles` were validated against the tool summary (`1` file carved) and not miscounted as three distinct photos.
+- **Integrity Scope:** No separate acquisition log was provided; hash checks confirm consistency with available working/stored digests but do not prove acquisition conditions or chain of custody.
