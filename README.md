@@ -23,14 +23,24 @@ Examine a camera memory-card forensic image (`.E01`) to locate deleted JPEG entr
 4. Hash all exported and carved outputs using SHA-256 and check visual rendering in Windows Photos.
 
 ## Key Findings & SHA-256 Verification
-| ID | File / Output | Source / Method | Logical Size | Export / Carved Size | Allocation Extent (`istat`) | Outcome | SHA-256 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| E-01 | `_MG_0025.JPG` | Autopsy File-System Export | 791,333 B | 16,384 B | Start `39,437`, `32` sectors (16,384 B) | Partial; did not render in Windows Photos | `7624F7917323C073C3E93DA6BD0EA1270696E3F89EEE35D220FDE5957D5A69DC` |
-| E-02 | `_MG_0030.JPG` | Autopsy File-System Export | 867,833 B | 16,384 B | Start `47,469`, `32` sectors (16,384 B) | Partial; did not render in Windows Photos | `FD17E77CA8C7DCF45467C725F961BD541013F3123E303E292CAF2C3BBDDDB99E` |
-| E-03 | `_MG_0035.JPG` | Autopsy File-System Export | 820,105 B | 820,105 B | Start `55,629`, `1,602` sectors (820,224 B) | Complete; matched carved outputs | `0E604139F0D5C7369656904CB5C4AC4E9CD02EA9FE71C4487E32F8E3D613D035` |
-| E-04 | `f0000576.jpg` | Autopsy PhotoRec Carver | 820,105 B | 820,105 B | Generic carved path (no path/timestamps) | 1 file carved / 0 errors; duplicate of E-03 | `0E604139F0D5C7369656904CB5C4AC4E9CD02EA9FE71C4487E32F8E3D613D035` |
-| E-05 | `f0055629.jpg` | Standalone PhotoRec `7.3-WIP` | 820,105 B | 820,105 B | `CANON_DC` Free/unallocated (JPG-only scan) | Complete (`1600×1200`); duplicate of E-03 & E-04 | `0E604139F0D5C7369656904CB5C4AC4E9CD02EA9FE71C4487E32F8E3D613D035` |
 
+| ID | File / Output | Method | Size (Logical → Export) | Outcome |
+| --- | --- | --- | --- | --- |
+| E-01 | `_MG_0025.JPG` | Autopsy File-System Export | 791,333 B → 16,384 B | Partial (32 sectors from `39,437`); did not render |
+| E-02 | `_MG_0030.JPG` | Autopsy File-System Export | 867,833 B → 16,384 B | Partial (32 sectors from `47,469`); did not render |
+| E-03 | `_MG_0035.JPG` | Autopsy File-System Export | 820,105 B → 820,105 B | Complete (1,602 sectors from `55,629`); matched carved outputs |
+| E-04 | `f0000576.jpg` | Autopsy PhotoRec Carver | 820,105 B | 1 file carved, 0 errors; duplicate of E-03 |
+| E-05 | `f0055629.jpg` | Standalone PhotoRec `7.3-WIP` | 820,105 B | Complete (`1600×1200`); duplicate of E-03 & E-04 |
+
+### Verified SHA-256 Hashes
+```text
+E-01 (_MG_0025.JPG) : 7624F7917323C073C3E93DA6BD0EA1270696E3F89EEE35D220FDE5957D5A69DC
+E-02 (_MG_0030.JPG) : FD17E77CA8C7DCF45467C725F961BD541013F3123E303E292CAF2C3BBDDDB99E
+E-03 (_MG_0035.JPG) : 0E604139F0D5C7369656904CB5C4AC4E9CD02EA9FE71C4487E32F8E3D613D035
+E-04 (f0000576.jpg) : 0E604139F0D5C7369656904CB5C4AC4E9CD02EA9FE71C4487E32F8E3D613D035
+E-05 (f0055629.jpg) : 0E604139F0D5C7369656904CB5C4AC4E9CD02EA9FE71C4487E32F8E3D613D035
+Thumbnail (t0055629.jpg, 160×120) : 1329EFBC7137F5D55EDF146D1018BC16E5812ADFA34B0B5BFB037EC7EEE4B258
+```
 *Note:* Standalone PhotoRec also saved a resized thumbnail `t0055629.jpg` (`160×120`, SHA-256: `1329EFBC7137F5D55EDF146D1018BC16E5812ADFA34B0B5BFB037EC7EEE4B258`).
 
 ## Recorded Timestamps (Autopsy Display)
@@ -51,3 +61,13 @@ Examine a camera memory-card forensic image (`.E01`) to locate deleted JPEG entr
 - **Incomplete Sector Runs:** Only the first `32` sectors (`16,384` bytes = 1 cluster) were captured for `_MG_0025.JPG` and `_MG_0030.JPG`, so fragmentation or overwrite causes remain undetermined.
 - **Duplicate Row Handling:** Repeated `f0000576.jpg` entries in `$CarvedFiles` were validated against the tool summary (`1` file carved) and not miscounted as three distinct photos.
 - **Integrity Scope:** No separate acquisition log was provided; hash checks confirm consistency with available working/stored digests but do not prove acquisition conditions or chain of custody.
+
+## Screenshots
+**1. Recovered _MG_0035.JPG Preview in Autopsy**
+<img width="1232" height="1058" alt="deleted files(3) photo" src="https://github.com/user-attachments/assets/94bfc418-9a14-4365-817e-bd05bb4d6f54" />
+**2. File Metadata, SHA-256 & istat Sector Run**
+<img width="1600" height="899" alt="_MG_0035 JPG — Figure 11  Autopsy metadata and sector allocation details for deleted file _MG_0035 JPG (starting address 55629; length 1602 sectors)" src="https://github.com/user-attachments/assets/074dabea-8230-47c5-9c10-9d3c7e8954f9" />
+**3. Autopsy PhotoRec Carver Summary (1 File Carved, 0 Errors)**
+<img width="1471" height="581" alt="image" src="https://github.com/user-attachments/assets/55361649-c5fd-40e1-a518-053b4f393a13" />
+
+
